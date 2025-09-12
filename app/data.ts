@@ -76,7 +76,7 @@ export const WORK_EXPERIENCE: WorkExperience[] = [
     logo: '/solvigo-logo.png',
     start: '2025',
     end: 'Present',
-    description: 'Writing some software in Sweden.',
+    description: 'Helping companies leverage the power of AI.',
     link: 'https://solvigo.se/',
     id: 'work1',
   },
