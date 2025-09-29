@@ -71,6 +71,16 @@ export const PROJECTS: Project[] = [
 
 export const WORK_EXPERIENCE: WorkExperience[] = [
   {
+    company: 'KTH AI Society',
+    title: 'Development Team Member       ',
+    logo: '/aisociety-logo.png',
+    start: '2025',
+    end: 'Present',
+    description: 'As a development team member, I contribute to various projects and initiatives that leverage AI technologies to solve real-world problems and enhance learning experiences.',
+    link: 'https://kthais.com/',
+    id: 'work1',
+  },
+  {
     company: 'Solvigo',
     title: 'Software Engineer       ',
     logo: '/solvigo-logo.png',
@@ -78,7 +88,7 @@ export const WORK_EXPERIENCE: WorkExperience[] = [
     end: 'Present',
     description: 'Helping companies leverage the power of AI.',
     link: 'https://solvigo.se/',
-    id: 'work1',
+    id: 'work2',
   },
   {
     company: 'Gravity Gardens',
@@ -88,7 +98,7 @@ export const WORK_EXPERIENCE: WorkExperience[] = [
     end: 'Present',
     description: 'Currently helping to build the future of agriculture.',
     link: 'https://gravity-gardens.com/',
-    id: 'work2',
+    id: 'work3',
   },
   {
     company: 'IIS Janello Torriani',
@@ -98,7 +108,7 @@ export const WORK_EXPERIENCE: WorkExperience[] = [
     end: '2025',
     description: 'Worked as a teacher in the Electronics and Automation department, while pursued my Bachelor\'s degree in Computer Science Engineering.',
     link: 'https://iistorriani.it',
-    id: 'work3',
+    id: 'work4',
   },
 ]
 

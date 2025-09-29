@@ -210,8 +210,8 @@ export default function Personal() {
                       <img 
                         src={job.logo} 
                         alt={`${job.company} logo`}
-                        width={job.company === 'Solvigo' ? 80 : 30} 
-                        height={job.company === 'Solvigo' ? 80 : 30} 
+                        width={job.company === 'Solvigo' ? 95 : job.company === 'KTH AI Society' ? 100 : 30}
+                        height={job.company === 'Solvigo' ? 80 : job.company === 'KTH AI Society' ? 80 : 30}
                         className={`inline-block`}
                       />
                     </h4>
