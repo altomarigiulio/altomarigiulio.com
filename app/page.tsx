@@ -207,12 +207,12 @@ export default function Personal() {
                   <div>
                     <h4 className="font-normal dark:text-zinc-100 flex items-center gap-2">
                       <span>{job.title}</span>
-                      <img 
-                        src={job.logo} 
+                      <img
+                        src={job.logo}
                         alt={`${job.company} logo`}
                         width={job.company === 'Solvigo' ? 95 : job.company === 'KTH AI Society' ? 100 : 30}
                         height={job.company === 'Solvigo' ? 80 : job.company === 'KTH AI Society' ? 80 : 30}
-                        className={`inline-block`}
+                        className="inline-block"
                       />
                     </h4>
                     <p className="text-zinc-500 dark:text-zinc-400">
@@ -220,7 +220,7 @@ export default function Personal() {
                     </p>
                   </div>
                   <p className="text-zinc-600 dark:text-zinc-400">
-                    {job.start} - {job.end}
+                    {job.start}{job.end ? ` - ${job.end}` : ''}
                   </p>
                 </div>
                 <h5 className="font-normal dark:text-zinc-300">
