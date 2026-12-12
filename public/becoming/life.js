@@ -332,7 +332,7 @@ function tick(now){
  const strain=ease(1.0,BURST,v);
  time+=step;beat+=step/(1.3-.75*strain);spin+=step*(1+4*strain);
  veil=Math.max(0,veil-step*1.8);
- if(v<BURST-.12){if(b>.45&&!still)veil=1;burstStart=null;b=0}
+ if(v<BURST-.3){if(b>.45&&!still)veil=.55;burstStart=null;b=0}
  else if(v>=BURST&&burstStart===null)burstStart=now;
  if(still)b=Math.max(0,(v-BURST)*5);
  else if(burstStart!==null)b=(now-burstStart)/1000;
@@ -355,8 +355,10 @@ function schedule(){if(!frame)frame=requestAnimationFrame(tick)}
 function resize(){
  const ratio=stage.clientWidth/stage.clientHeight;
  portrait=ratio<.8;
- height=canvas.height=back.height=portrait?440:320;
- width=canvas.width=back.width=Math.max(1,Math.round(height*ratio));
+ const tall=portrait?440:320,wide=Math.max(1,Math.round(tall*ratio));
+ // Resizing a canvas wipes it, so only do it when the size really changes.
+ const changed=tall!==height||wide!==width;
+ if(changed){height=canvas.height=back.height=tall;width=canvas.width=back.width=wide}
  water=Math.round(height*.81);
  nodes.forEach(node=>{
    const [x,y]=portrait?node.tall:node.wide;
@@ -365,7 +367,11 @@ function resize(){
    node.button.classList.toggle('flip',x>.74);
  });
  stage.style.setProperty('--gap',Math.round(9*stage.clientHeight/height+8)+'px');
- landscape();schedule();
+ if(changed)landscape();
+ // Draw now: this runs after the frame's animation callbacks, and a wiped
+ // canvas would otherwise be shown black until the next one.
+ if(frame){cancelAnimationFrame(frame);frame=0}
+ tick(performance.now());
 }
 addEventListener('scroll',schedule,{passive:true});
 new ResizeObserver(resize).observe(stage);
