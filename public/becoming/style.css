@@ -38,11 +38,9 @@ nav a:hover{opacity:1;color:#ffe9b6}
 .entry{position:absolute;left:6.5%;top:17%;width:min(36%,40ch);opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .35s,transform .35s,visibility 0s .35s}
 .sky li.active .entry{opacity:1;visibility:visible;transform:none;transition:opacity .45s .1s,transform .45s .1s}
 .entry time{display:block;color:#efb493;font:12px Silkscreen,monospace}
-.entry time::before{content:attr(data-step);display:block;margin-bottom:10px;color:#8f9a96}
 .entry h2{font:400 clamp(26px,3.2vw,42px)/1.1 Georgia,serif;margin:10px 0 0;text-wrap:balance}
 .entry p{margin:12px 0 0;color:#c9cdbd;text-shadow:0 1px 6px #07111a}
 .entry a{display:inline-block;margin-top:14px;color:#ffcb98;text-underline-offset:.25em}
-.links{display:flex;gap:20px}
 
 @media(max-aspect-ratio:4/5){
   .poem{left:7%;top:9%;width:86%}
@@ -72,12 +70,11 @@ html.reading-star{overflow:hidden}
 .origin-label{position:absolute;left:var(--origin-x);top:var(--origin-y);margin-left:14px;transform:translateY(-50%);font:11px Silkscreen,monospace;color:#ac9a7f;text-shadow:0 1px 5px #08161f;pointer-events:none}
 .story-copy{position:absolute;left:54%;top:12%;width:min(39%,480px);max-height:76dvh;overflow:auto;overscroll-behavior:contain;color:#f4e4c9}
 #star-story[open] .story-copy{animation:unfold .55s both}
-.story-copy time,.zoom-hint{color:#efb493;font:12px Silkscreen,monospace}
+.story-copy time{color:#efb493;font:12px Silkscreen,monospace}
 .story-copy h2{font:400 clamp(30px,3.8vw,60px)/1.04 Georgia,serif;text-wrap:balance;margin:12px 0 18px}
 .story-copy h2:focus{outline:none}
 .story-copy p{margin:0 0 12px;color:#dedfcf;line-height:1.55;text-shadow:0 1px 5px #07111a}
 .story-copy a{display:inline-block;color:#ffcb98;text-underline-offset:.25em}
-.zoom-hint{position:absolute;bottom:3%;left:5%;color:#ada99a;pointer-events:none}
 @keyframes unfold{from{opacity:0;transform:translate(-14px,5px)}to{opacity:1;transform:none}}
 @media(max-aspect-ratio:4/5){
  .story-copy{left:10%;width:82%;top:7%;max-height:45dvh}
