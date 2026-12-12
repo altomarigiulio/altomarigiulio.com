@@ -26,7 +26,7 @@ const nodes = [...document.querySelectorAll('.sky li')].map((li,i)=>{
  const node = {li,i,button,kind:d.kind,from:d.from,wide:[+d.x,+d.y],tall:[+d.px,+d.py],x:0,y:0,light:0,
    start:i?FIRST+(i-1)*STEP:BURST+.15,end:i?FIRST+(i-1)*STEP+STEP*.8:FIRST};
  index[d.id] = node;
- button.addEventListener('click',()=>visit(node));
+ button.addEventListener('click',()=>node===index.teacher?openTeaching():visit(node));
  button.addEventListener('focus',()=>{if(node.light<.6)visit(node)});
  button.addEventListener('pointerenter',()=>hover=i);
  button.addEventListener('pointerleave',()=>hover=-1);
@@ -43,6 +43,44 @@ function visit(node){
 let frame=0,last=0,time=0,v=0,beat=0,spin=0,burstStart=null,b=0,veil=0,hover=-1,active=-2;
 let width,height,portrait,water;
 
+const teaching = index.teacher;
+const story = document.querySelector('#teaching-story');
+const copy = story.querySelector('.teaching-copy');
+for(const child of teaching.li.querySelector('.entry').children)copy.append(child.cloneNode(true));
+copy.querySelector('h2').id='teaching-title';
+teaching.button.setAttribute('aria-haspopup','dialog');
+teaching.button.setAttribute('aria-controls',story.id);
+teaching.button.setAttribute('aria-expanded','false');
+let closeup=0;
+function openTeaching(){
+ if(story.open)return;
+ story.showModal();
+ document.documentElement.classList.add('reading-teaching');
+ teaching.button.setAttribute('aria-expanded','true');
+ schedule();
+}
+story.querySelector('.leave-story').addEventListener('click',()=>story.close());
+story.addEventListener('close',()=>{
+ document.documentElement.classList.remove('reading-teaching');
+ teaching.button.setAttribute('aria-expanded','false');
+ teaching.button.focus({preventScroll:true});
+ schedule();
+});
+function positionSky(){
+ const [originX,originY]=portrait?teaching.tall:teaching.wide;
+ const targetX=portrait?.18:.32,targetY=portrait?.54:.45;
+ const zoom=1+closeup*(portrait?.62:.80);
+ for(const node of nodes){
+   const [x,y]=portrait?node.tall:node.wide;
+   node.x=Math.round(((x-originX)*zoom+originX+(targetX-originX)*closeup)*width);
+   node.y=Math.round(((y-originY)*zoom+originY+(targetY-originY)*closeup)*height);
+   node.button.style.left=node.x/width*100+'%';node.button.style.top=node.y/height*100+'%';
+ }
+ if(story.open){
+   story.style.setProperty('--school-x',teaching.parent.x/width*100+'%');
+   story.style.setProperty('--school-y',teaching.parent.y/height*100+'%');
+ }
+}
 function landscape(){
  const g=back.getContext('2d'), w=width,h=height;
  const sky=g.createLinearGradient(0,0,0,h);
@@ -283,7 +321,7 @@ function render(){
      if(node.kind==='next'){
        const length=Math.hypot(tx-from.x,ty-from.y);
        for(let k=4;k<length;k+=4){ctx.globalAlpha=.55;dot(from.x+(tx-from.x)*k/length,from.y+(ty-from.y)*k/length,1,1,'#ddb180')}
-     }else{ctx.globalAlpha=.5;line(from.x+.5,from.y+.5,tx+.5,ty+.5,'#ddb180')}
+     }else{ctx.globalAlpha=node===teaching?.5+.43*closeup:.5*(1-.91*closeup);line(from.x+.5,from.y+.5,tx+.5,ty+.5,'#ddb180')}
      if(reach<1){ctx.globalAlpha=1;dot(tx-1,ty,3,1,'#ffe9b6');dot(tx,ty-1,1,3,'#ffe9b6')}
    }
    ctx.globalAlpha=1;
@@ -301,7 +339,9 @@ function render(){
        }
      }
      if(alpha<=0)return;
-     const chosen=i===active||i===hover;
+     const chosen=closeup>.01?node===teaching:i===active||i===hover;
+     if(node===teaching)size+=4*closeup;
+     if(node!==teaching&&node!==teaching.parent)alpha*=1-.90*closeup;
      if(i&&!chosen&&node.kind!=='next')alpha*=.62;
      if(chosen){
        size+=2+.8*Math.sin(time*1.3)**2;
@@ -336,6 +376,9 @@ function tick(now){
  else if(v>=BURST&&burstStart===null)burstStart=now;
  if(still)b=Math.max(0,(v-BURST)*5);
  else if(burstStart!==null)b=(now-burstStart)/1000;
+ const target=story.open?1:0;
+ const next=still?target:closeup+(target-closeup)*(1-Math.exp(-7*step));
+ if(closeup!==target){closeup=Math.abs(target-next)<.001?target:next;positionSky()}
  render();
  quote.style.opacity=1-ease(.12,.34,v);
  hint.style.opacity=1-ease(.03,.15,v);
@@ -367,6 +410,7 @@ function resize(){
    node.button.classList.toggle('flip',x>.74);
  });
  stage.style.setProperty('--gap',Math.round(9*stage.clientHeight/height+8)+'px');
+ positionSky();
  if(changed)landscape();
  // Draw now: this runs after the frame's animation callbacks, and a wiped
  // canvas would otherwise be shown black until the next one.
@@ -378,3 +422,15 @@ new ResizeObserver(resize).observe(stage);
 reduced.addEventListener('change',schedule);
 document.addEventListener('visibilitychange',()=>{last=0;if(!document.hidden)schedule()});
 resize();
+
+// The preview link lands on Teaching with the story still closed.
+if(location.hash==='#teaching'){
+ addEventListener('pageshow', event=>{
+   if(event.persisted)return;
+   requestAnimationFrame(()=>{
+     scrollTo({top:route.offsetTop+(teaching.end+.04)*stage.clientHeight,behavior:'instant'});
+     burstStart=performance.now()-3200;
+     schedule();
+   });
+ },{once:true});
+}
