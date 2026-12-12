@@ -180,18 +180,18 @@ function render(){
    let x=sx+(starX-sx)*spread+Math.cos(theta)*drift;
    let y=sy+(starY-sy)*spread+Math.sin(theta)*drift;
    const index=i%anchors.length, anchor=anchors[index];
-   if(roadStart>0&&anchor){
-     const next=anchors[Math.min(index+1,anchors.length-1)];
-     const gather=roadStart*(1-ease(h*.78,h*1.5,anchor.y));
-     if(i%5!==0){
-       const along=m.k>.70?m.v:0;
-       const tx=anchor.x+(next.x-anchor.x)*along+Math.sin(along*Math.PI)*5+(m.z-.5)*(along?1.7:5);
-       const ty=anchor.y+(next.y-anchor.y)*along+(m.v-.5)*(along?1:6);
-       x+=(tx-x)*gather;y+=(ty-y)*gather;
-     }
+   if(roadStart>0&&anchor&&i%5!==0){
+     const prev=anchors[Math.max(0,index-1)];
+     const segment=index>0&&m.k<.82;
+     const along=segment?m.v:1;
+     const arrive=roadStart*ease(segment?along*.62:.55,segment?along*.62+.31:.94,anchor.trace);
+     const tx=prev.x+(anchor.x-prev.x)*along+(m.z-.5)*(segment?1.1:3.1);
+     const ty=prev.y+(anchor.y-prev.y)*along+(m.r-.5)*(segment?1.1:3.1);
+     x+=(tx-x)*arrive;y+=(ty-y)*arrive;
    }
    ctx.globalAlpha=.12+.83*ease(waveDelay,waveDelay+.10,burst);
    if(burst>.97)ctx.globalAlpha=(.30+.55*(.5+.5*Math.sin(time*(.5+m.k)+m.a)))*(i%5===0&&roadStart? .5:1);
+   if(roadStart&&(!anchor||anchor.trace<.1||i%5===0))ctx.globalAlpha*=1-.69*roadStart;
    if(burst>.1&&burst<.83&&i%3===0&&!reduced.matches){
      const tail=Math.sin(release*Math.PI)*.065;
      stroke(ctx,[[x-(starX-sx)*tail,y-(starY-sy)*tail],[x,y]],tones[i%6]);
@@ -200,6 +200,25 @@ function render(){
    if(i%41===0&&burst>.33){dot(ctx,x-1,y,3,1,'#ffdfaa');dot(ctx,x,y-1,1,3,'#ffdfaa')}
  }
  ctx.globalAlpha=1;
+ if(roadStart>0){
+   anchors.forEach((node,i)=>{
+     if(node.trace===0||node.y< -height||node.y>height*1.1)return;
+     const prev=anchors[Math.max(0,i-1)],reach=ease(.03,.78,node.trace);
+     const tipX=prev.x+(node.x-prev.x)*reach,tipY=prev.y+(node.y-prev.y)*reach;
+     if(i&&reach){
+       stroke(ctx,[[prev.x,prev.y],[tipX,tipY]],'rgba(221,177,128,.47)');
+       dot(ctx,tipX-1,tipY,3,1,'#ffe9b6');
+     }
+     const light=ease(.54,.91,node.trace);
+     if(!light)return;
+     const radius=7+3*Math.sin(time*.9+i)**2;
+     const glow=ctx.createRadialGradient(node.x,node.y,0,node.x,node.y,radius);
+     glow.addColorStop(0,'rgba(255,201,133,'+light*.57+')');glow.addColorStop(1,'rgba(255,180,111,0)');
+     ctx.fillStyle=glow;ctx.fillRect(node.x-radius,node.y-radius,radius*2,radius*2);
+     ctx.globalAlpha=light;dot(ctx,node.x-3,node.y,7,1,'#efbf85');dot(ctx,node.x,node.y-4,1,9,'#efbf85');
+     dot(ctx,node.x-1,node.y-1,3,3,'#fff2c7');ctx.globalAlpha=1;
+   });
+ }
  const seed=ease(.86,.99,p)*ease(-.45*h,0,anchors[0]?.y??h);
  if(seed>0&&anchors[0].y>0)organism(cx,Math.min(h*.59,anchors[0].y-h*.22),base*.32,.18,0,seed);
 }
@@ -207,8 +226,18 @@ function update(){
  const span=Math.max(1,route.offsetHeight-stage.offsetHeight);
  p=clamp(-route.getBoundingClientRect().top/span);
  const scale=height/stage.clientHeight;
- anchors=milestones.map(li=>{const box=li.getBoundingClientRect();return {x:box.left*scale,y:(box.top+12)*scale}});
- visible=document.querySelector('.projects').getBoundingClientRect().top>0;
+ anchors=milestones.map(li=>{
+   const entry=li.firstElementChild,box=li.getBoundingClientRect();
+   const mobile=matchMedia('(max-width:650px)').matches;
+   const x=(li.clientLeft+box.left+entry.offsetLeft-(mobile?22:32))*scale;
+   const y=(box.top+12)*scale;
+   const trace=1-ease(height*.50,height*.82,y);
+   const reveal=reduced.matches?1:ease(.55,.99,trace);
+   entry.style.opacity=reveal;
+   entry.style.transform=reduced.matches?'none':'translateX('+(-15*(1-reveal))+'px) scale('+(.96+.04*reveal)+')';
+   return {x,y,trace};
+ });
+ visible=document.querySelector('#roadmap').getBoundingClientRect().bottom>0;
  if(p<.51){burstStart=null;burst=0}
  if(p>=.535&&burstStart===null)burstStart=performance.now();
  quote.style.opacity=1-ease(.06,.16,p);
