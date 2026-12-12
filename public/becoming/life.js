@@ -122,15 +122,37 @@ story.addEventListener('touchmove',e=>{
  }
 },{passive:false});
 story.addEventListener('touchend',()=>{lastDistance=0;lastTouchY=null});
-story.addEventListener('keydown',e=>{
+// Use the same reveal times for scroll, keyboard navigation and the return view.
+function currentStop(screen){
+ let current=-1;
+ for(const node of nodes){
+   if(ease(node.start,node.end,screen)>.45)current=node.i;
+ }
+ return current;
+}
+function goToStop(node){
+ scrollTo({top:route.offsetTop+(node.end+.015)*stage.clientHeight,behavior:'instant'});
+ schedule();
+}
+addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
  const direction={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key];
- if(direction){
+ const screen=-route.getBoundingClientRect().top/stage.clientHeight;
+ if(direction&&(story.open||screen>=FIRST)){
+   const current=story.open?selected.i:currentStop(screen);
    e.preventDefault();
-   const next=(selected.i+direction+nodes.length)%nodes.length;
-   openStory(nodes[next]);
+   const next=nodes[current+direction];
+   if(!next||e.repeat)return;
+   goToStop(next);
+   if(story.open){
+     opener=next;
+     openStory(next);
+   }
    return;
  }
- if(['+','=','-','_'].includes(e.key)){e.preventDefault();zoomBy(e.key==='-'||e.key==='_'?-.48:.48)}
+ if(story.open&&['+','=','-','_'].includes(e.key)){
+   e.preventDefault();zoomBy(e.key==='-'||e.key==='_'?-.48:.48);
+ }
 });
 story.addEventListener('click',e=>{if(e.target===story)story.close()});
 function positionSky(){
@@ -331,6 +353,61 @@ function star(x,y,size,alpha,tint,hollow){
  if(hollow)dot(x,y,1,1,'#0a1826');else{dot(x-1,y-1,3,3,'#fff6d6');dot(x,y,1,1,'#ffffff')}
  ctx.globalAlpha=1;
 }
+// A small hand-drawn sprite keeps its pixel clusters intact at every zoom.
+const starPattern=[
+ '..........ss..........',
+ '.........shhs.........',
+ '.........hllhs........',
+ '........shllhs........',
+ '........hllllhs.......',
+ '.......shllllhs.......',
+ '.......hlllllaas......',
+ '.ssshhhllllllaaahhsss.',
+ 'shlllllllllllaaaaaaahs',
+ '.hllllllllllaaaaaaaaas',
+ '..hlllllllaaaaaaaaaas.',
+ '...hallllaaaaaaaaaas..',
+ '....haaaaaaaaaaaaas...',
+ '.....haaaaaaaaaaas....',
+ '.....haaaaaaaaaaas....',
+ '.....haaaaaaaggggs....',
+ '....shaaaaaaggggggs...',
+ '....shaaaggssgggggs...',
+ '....shaagss..ssgggs...',
+ '....shgss......ssgs...',
+ '.....ss..........ss...'
+];
+function makePocketStar(blink){
+ const sprite=document.createElement('canvas');
+ sprite.width=22;sprite.height=21;
+ const g=sprite.getContext('2d');
+ const colors={s:'#74535b',h:'#efc28e',l:'#ffe1a0',a:'#f5c580',g:'#d89473'};
+ starPattern.forEach((row,y)=>[...row].forEach((value,x)=>{
+   if(colors[value])dot(x,y,1,1,colors[value],g);
+ }));
+ dot(7,10,1,blink?1:2,'#674950',g);dot(13,10,1,blink?1:2,'#674950',g);
+ dot(6,12,2,1,'#eca38a',g);dot(14,12,2,1,'#eca38a',g);
+ dot(10,12,2,1,'#b27b69',g);dot(9,4,1,2,'#fff0c3',g);
+ return sprite;
+}
+const pocketStars=[makePocketStar(false),makePocketStar(true)];
+function drawPocketStar(x,y,diameter,alpha){
+ const phase=reduced.matches?0:Math.floor(time*6)/6;
+ const bob=Math.round(Math.sin(phase*1.35)*Math.min(2,diameter*.025));
+ ctx.save();ctx.globalAlpha=alpha;ctx.imageSmoothingEnabled=false;
+ const halo=ctx.createRadialGradient(x,y,0,x,y,diameter*.80);
+ halo.addColorStop(0,'rgba(249,194,133,.18)');halo.addColorStop(1,'rgba(249,194,133,0)');
+ ctx.fillStyle=halo;ctx.fillRect(x-diameter,y-diameter,diameter*2,diameter*2);
+ const sprite=pocketStars[phase%5.5>5.20?1:0];
+ ctx.drawImage(sprite,Math.round(x-diameter/2),Math.round(y+bob-diameter*.477),Math.round(diameter),Math.round(diameter*21/22));
+ for(let k=0;k<3;k++){
+   const angle=k*2.35+.3,glimmer=.5+.5*Math.cos(phase*1.3+k*2);
+   const px=x+Math.cos(angle)*diameter*.58,py=y+bob+Math.sin(angle)*diameter*.48;
+   ctx.globalAlpha=alpha*(.22+.48*glimmer);dot(px,py,1,1,'#ffdea5');
+   if(glimmer>.72){dot(px-1,py,3,1,'#ffdea5');dot(px,py-1,1,3,'#ffdea5')}
+ }
+ ctx.restore();
+}
 const motes=Array.from({length:760},(_,i)=>({a:hash(i)*tau,r:Math.sqrt(hash(i+113)),v:hash(i+222),z:hash(i+813),k:hash(i+921),fx:hash(i+333),fy:hash(i+444)}));
 
 function render(){
@@ -419,11 +496,11 @@ function render(){
      if(alpha<=0)return;
      const chosen=closeup>.01?node===selected:i===active||i===hover;
      if(node===selected&&closeup>0){
-       size+=Math.min(w,h)*(.14*clamp(closeup)+.085*Math.max(0,closeup-1));
-       const energy=reduced.matches?0:.65*clamp(closeup)+.75*ease(1,2.4,closeup);
-       x+=energy*(3*Math.sin(time*13)+Math.sin(time*29));
-       y+=energy*(2.7*Math.cos(time*11)+Math.sin(time*25));
-       size*=1+energy*.095*Math.sin(time*11);
+       const blend=ease(.03,.74,closeup);
+       const diameter=12+Math.min(w,h)*(.28*clamp(closeup)+.085*Math.max(0,closeup-1));
+       if(blend<1)star(x,y,size,alpha*(1-blend),tints[node.kind],false);
+       drawPocketStar(x,y,diameter,blend);
+       return;
      }
      if(node!==selected&&node!==selected.parent)alpha*=1-.90*clamp(closeup);
      if(i&&!chosen&&node.kind!=='next')alpha*=.62;
@@ -436,18 +513,6 @@ function render(){
        const wave=clamp(1-Math.abs(rippleTime-i*.045-.26)/.26);
        const glint=reduced.matches?finale:finale*(.55+.45*Math.sin(time*2.7-i*.78))+wave;
        size+=4*glint;alpha=clamp(alpha+.65*glint);
-     }
-     if(node===selected&&closeup>.04){
-       const radius=size*.30;
-       const glow=ctx.createRadialGradient(x,y,0,x,y,size*.85);
-       glow.addColorStop(0,'#fff6d8');glow.addColorStop(.24,'rgba('+tints[node.kind]+',.83)');
-       glow.addColorStop(1,'rgba('+tints[node.kind]+',0)');
-       ctx.fillStyle=glow;ctx.globalAlpha=clamp(closeup);ctx.fillRect(x-size,y-size,size*2,size*2);
-       for(let row=-Math.floor(radius);row<=radius;row++){
-         const half=Math.max(1,Math.round(radius*(1-Math.abs(row)/radius)**1.5));
-         dot(x-half,y+row,half*2,1,'#fff0c1');
-       }
-       ctx.globalAlpha=1;
      }
      star(x,y,size,alpha,tints[node.kind],node.kind==='next');
    });
@@ -486,8 +551,7 @@ function tick(now){
  const text=verses.find(([lo,hi])=>v>=lo&&v<hi);
  if(text&&verse.textContent!==text[2])verse.textContent=text[2];
  verse.style.opacity=text?ease(text[0],text[0]+.08,v)*(1-ease(text[1]-.08,text[1],v)):0;
- let current=-1;
- nodes.forEach((node,i)=>{if(node.light>.45)current=i});
+ const current=currentStop(v);
  if(current!==active){
    active=current;
    nodes.forEach((node,i)=>node.li.classList.toggle('active',i===active));
