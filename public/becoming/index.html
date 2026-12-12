@@ -1,19 +1,76 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#081b20"><title>Giulio Altomari • Becoming</title><link rel="stylesheet" href="style.css"></head>
-<body><a class="skip" href="#roadmap">Skip to roadmap</a><canvas aria-hidden="true"></canvas><main>
-<section class="journey" aria-label="Becoming, an animated life cycle"><div class="stage">
-<div class="poem"><h1>On my way to conquer my dreams, <em>doing things I cannot even imagine</em></h1><p id="verse" aria-hidden="true"></p></div>
-</div></section>
-<section id="roadmap"><div class="intro"><h2>Becoming<span>.</span></h2><p>My path through electronics, teaching and software engineering, from Italy to Stockholm.</p></div>
-<ol class="timeline">
-<li><div class="entry"><time>2021 — 2024</time><h3>Politecnico di Milano</h3><p>I studied computer science engineering while working toward my bachelor’s degree.</p></div></li>
-<li><div class="entry"><time>Nov 2023 — Jun 2025</time><h3>IIS Janello Torriani</h3><p>I taught robotics and electronics, from C++ to the logic gates inside a processor.</p></div></li>
-<li><div class="entry"><time>2024 — 2026</time><h3>KTH Royal Institute of Technology</h3><p>I moved to Stockholm for a master’s in computer science engineering, focusing on software engineering.</p></div></li>
-<li><div class="entry"><time>Apr — Dec 2025</time><h3>Gravity Gardens</h3><p>I worked with mechanical and electrical engineers to model an embedded system in MATLAB and Simulink.</p></div></li>
-<li><div class="entry"><time>Aug 2025 — Apr 2026</time><h3>Solvigo</h3><p>I built Python backends for AI products and coordinated language models across multi-agent workflows.</p></div></li>
-<li><div class="entry"><time>Sep — Dec 2025</time><h3>Solvo</h3><p>As founder and CTO, I worked on an AI assistant for students. We won the Nordic Tech Week Hackathon and raised $25,000 in AWS Bedrock credits.</p></div></li>
-<li><div class="entry"><time>Oct 2025</time><h3>KTH AI Society</h3><p>I joined the development team behind Gnosis to turn images of graphs into structured data.</p></div></li>
-<li><div class="entry"><span class="kind">Project</span><h3>Gnosis</h3><p>An open-source graph reader that combines a vision-language model with optical character recognition.</p><a href="https://kthais.com/projects/gnosis">View project</a></div></li>
-<li><div class="entry"><span class="kind">Project</span><h3>IEEE 754 Multiplier</h3><p>A floating-point multiplier built around the IEEE 754 standard.</p><a href="https://github.com/altomarigiulio/IEEE-754-Multiplier-Project">View code</a></div></li>
-</ol></section>
-</main><footer><a href="mailto:altomari.giulio@gmail.com">Email</a><a href="https://github.com/altomarigiulio">GitHub</a></footer><script src="life.js"></script></body></html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#08161f">
+<meta name="description" content="Giulio Altomari, software engineer. A life drawn as a constellation.">
+<title>Giulio Altomari • Becoming</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas aria-hidden="true"></canvas>
+<nav aria-label="Contacts">
+  <a href="https://github.com/altomarigiulio">GitHub</a>
+  <a href="https://www.linkedin.com/in/giulio-altomari/">LinkedIn</a>
+  <a href="mailto:altomari.giulio@gmail.com">Email</a>
+</nav>
+<main>
+<section class="journey" aria-label="Becoming: a seed of light bursts into a star, then into a constellation">
+<div class="stage">
+  <div class="poem">
+    <h1>Every sky starts as one small light <em>that refuses to stay small</em></h1>
+    <p id="verse" aria-hidden="true"></p>
+  </div>
+  <p class="name">Giulio Altomari</p>
+  <p class="hint" aria-hidden="true">Scroll <span>▼</span></p>
+
+  <!--
+    The constellation. One <li> per star, in chronological order.
+    data-from  = the star this one grew out of (draws the line)
+    data-kind  = school | work | project | next
+    data-x/y   = position in the sky on wide screens (0–1)
+    data-px/py = position on tall screens (0–1)
+    data-short = label next to the star
+  -->
+  <ol class="sky">
+    <li data-id="torriani" data-kind="school" data-short="IIS Torriani" data-x=".07" data-y=".82" data-px=".14" data-py=".86">
+      <div class="entry"><time>2016 — 2021</time><h2>IIS Janello Torriani</h2><p>Where it started: an IT high school in Cremona, and the first programs I ever wrote.</p></div></li>
+    <li data-id="freelance" data-from="torriani" data-kind="work" data-short="Websites" data-x=".20" data-y=".87" data-px=".38" data-py=".88">
+      <div class="entry"><time>High school years</time><h2>First clients</h2><p>Websites for local businesses, built while still at school.</p></div></li>
+    <li data-id="polimi" data-from="torriani" data-kind="school" data-short="Politecnico di Milano" data-x=".25" data-y=".73" data-px=".30" data-py=".76">
+      <div class="entry"><time>2021 — 2024</time><h2>Politecnico di Milano</h2><p>Bachelor’s in computer science engineering, earned while working.</p></div></li>
+    <li data-id="ieee" data-from="polimi" data-kind="project" data-short="IEEE 754" data-x=".33" data-y=".81" data-px=".52" data-py=".80">
+      <div class="entry"><time>University project</time><h2>IEEE 754 Multiplier</h2><p>A floating-point multiplier built around the IEEE 754 standard. Made during university, between shifts at the school and at Gravity Gardens.</p><a href="https://github.com/altomarigiulio/IEEE-754-Multiplier-Project">View code</a></div></li>
+    <li data-id="teacher" data-from="torriani" data-kind="work" data-short="Teaching" data-x=".10" data-y=".62" data-px=".10" data-py=".70">
+      <div class="entry"><time>Nov 2023 — Jun 2025</time><h2>Back at Torriani, as a teacher</h2><p>I taught robotics and electronics in my old school, from C++ to the logic gates inside a processor.</p></div></li>
+    <li data-id="codex" data-from="polimi" data-kind="project" data-short="Codex Naturalis" data-x=".40" data-y=".74" data-px=".60" data-py=".71">
+      <div class="entry"><time>University project</time><h2>Codex Naturalis</h2><p>The board game rebuilt in Java for the software engineering course. Also made during university, while working.</p></div></li>
+    <li data-id="kth" data-from="polimi" data-kind="school" data-short="KTH" data-x=".45" data-y=".60" data-px=".44" data-py=".63">
+      <div class="entry"><time>2024 — 2025</time><h2>KTH Royal Institute of Technology</h2><p>One year in Stockholm, for the first half of a master’s in computer science engineering.</p></div></li>
+    <li data-id="gravity" data-from="teacher" data-kind="work" data-short="Gravity Gardens" data-x=".24" data-y=".54" data-px=".12" data-py=".57">
+      <div class="entry"><time>Apr — Dec 2025</time><h2>Gravity Gardens</h2><p>Embedded software, started while I was still teaching: I modelled the system in MATLAB and Simulink with mechanical and electrical engineers.</p><a href="https://gravity-gardens.com/">Visit</a></div></li>
+    <li data-id="solvigo" data-from="kth" data-kind="work" data-short="Solvigo" data-x=".66" data-y=".23" data-px=".50" data-py=".40">
+      <div class="entry"><time>Aug 2025 — Apr 2026</time><h2>Solvigo</h2><p>Software engineer on AI products. Here I learned what an ultra high-paced startup really means, pushing well past 996.</p><a href="https://solvigo.se/">Visit</a></div></li>
+    <li data-id="consulting" data-from="freelance" data-kind="work" data-short="Consulting" data-x=".52" data-y=".85" data-px=".72" data-py=".84">
+      <div class="entry"><time>Sep 2025 — now</time><h2>Independent consulting</h2><p>Custom software for Italian small and medium businesses, and the first steps of AI inside them.</p></div></li>
+    <li data-id="solvo" data-from="kth" data-kind="work" data-short="Solvo" data-x=".63" data-y=".69" data-px=".80" data-py=".64">
+      <div class="entry"><time>Sep — Dec 2025</time><h2>Solvo</h2><p>Founder and CTO of an AI assistant for students. We won the Nordic Tech Week Hackathon and $25,000 in AWS credits.</p></div></li>
+    <li data-id="aisociety" data-from="kth" data-kind="work" data-short="KTH AI Society" data-x=".51" data-y=".38" data-px=".30" data-py=".50">
+      <div class="entry"><time>Oct 2025</time><h2>KTH AI Society</h2><p>I joined the development team of the student society for applied AI.</p><a href="https://kthais.com/">Visit</a></div></li>
+    <li data-id="gnosis" data-from="aisociety" data-kind="project" data-short="Gnosis" data-x=".55" data-y=".16" data-px=".16" data-py=".42">
+      <div class="entry"><time>2025 — 2026 · Project</time><h2>Gnosis</h2><p>The society’s open-source reader that turns images of graphs into structured data. My part in it was small.</p><a href="https://kthais.com/projects/gnosis">View project</a></div></li>
+    <li data-id="trento" data-from="kth" data-kind="school" data-short="Trento" data-x=".60" data-y=".47" data-px=".58" data-py=".52">
+      <div class="entry"><time>Now</time><h2>University of Trento</h2><p>Back in Italy to finish the master’s.</p></div></li>
+    <li data-id="jethr" data-from="trento" data-kind="work" data-short="Jet HR" data-x=".78" data-y=".29" data-px=".74" data-py=".41">
+      <div class="entry"><time>2026 — now</time><h2>Jet HR</h2><p>Growth team. It is teaching me a lot about growth, and that is the push I want to carry into whatever comes next.</p></div></li>
+    <li data-id="next" data-from="jethr" data-kind="next" data-short="Next" data-x=".93" data-y=".10" data-px=".88" data-py=".32">
+      <div class="entry"><time>Next</time><h2>The star I can’t see yet</h2><p>Something none of us can imagine yet. If you want to build it together, write me.</p>
+      <span class="links"><a href="mailto:altomari.giulio@gmail.com">Email</a><a href="https://www.linkedin.com/in/giulio-altomari/">LinkedIn</a><a href="https://github.com/altomarigiulio">GitHub</a></span></div></li>
+  </ol>
+</div>
+</section>
+</main>
+<script src="life.js"></script>
+</body>
+</html>
