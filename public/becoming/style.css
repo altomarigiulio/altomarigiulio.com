@@ -67,7 +67,7 @@ html.reading-star{overflow:hidden}
 .reading-star .sky button,.reading-star .sky .entry,.reading-star .name,.reading-star nav{visibility:hidden!important;opacity:0!important}
 #star-story{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;box-sizing:border-box;margin:0;padding:0;border:0;background:transparent;color:inherit;overflow:hidden}
 #star-story::backdrop{background:transparent}
-.origin-label{position:absolute;left:var(--origin-x);top:var(--origin-y);margin-left:14px;transform:translateY(-50%);font:11px Silkscreen,monospace;color:#ac9a7f;text-shadow:0 1px 5px #08161f;pointer-events:none}
+.origin-label{opacity:var(--settled,1);position:absolute;left:var(--origin-x);top:var(--origin-y);margin-left:14px;transform:translateY(-50%);font:11px Silkscreen,monospace;color:#ac9a7f;text-shadow:0 1px 5px #08161f;pointer-events:none}
 .story-copy{position:absolute;left:54%;top:12%;width:min(39%,480px);max-height:76dvh;overflow:auto;overscroll-behavior:contain;color:#f4e4c9}
 #star-story[open] .story-copy{animation:unfold .55s both}
 .story-copy time{color:#efb493;font:12px Silkscreen,monospace}

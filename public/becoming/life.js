@@ -47,17 +47,20 @@ const story=document.querySelector('#star-story');
 const copy=story.querySelector('.story-copy');
 const originLabel=story.querySelector('.origin-label');
 let selected=index.teacher,opener=null,closeup=0,zoomTarget=0;
+// A trip walks the lines of the constellation from one star to the next.
+let trip=null,goal=-1,look=null,wander=0,lastPath=[];
 let shimmerStart=-Infinity;
 function kindleSky(){
  if(story.open||v<lastArrival-.01)return;
  const now=performance.now()/1000;
  if(now-shimmerStart>1.3){shimmerStart=now;schedule()}
 }
-addEventListener('wheel',event=>{if(event.deltaY>0&&!event.ctrlKey)kindleSky()},{passive:true});
+addEventListener('wheel',event=>{if(!story.open)trip=null;if(event.deltaY>0&&!event.ctrlKey)kindleSky()},{passive:true});
 let lastSkyTouch=0;
 addEventListener('touchstart',event=>{lastSkyTouch=event.touches[0].clientY},{passive:true});
 addEventListener('touchmove',event=>{
  const y=event.touches[0].clientY;
+ if(!story.open)trip=null;
  if(lastSkyTouch-y>1)kindleSky();
  lastSkyTouch=y;
 },{passive:true});
@@ -84,6 +87,8 @@ function openStory(node){
  originLabel.textContent=node.parent?.li.dataset.short||'';
  document.documentElement.classList.add('reading-star');
  if(entering)story.showModal();
+ else{copy.style.animation='none';void copy.offsetWidth;copy.style.animation=''}
+ if(!trip)look=base(node);
  title.focus({preventScroll:true});
  node.button.setAttribute('aria-expanded','true');
  if(entering)zoomTarget=1;
@@ -134,20 +139,58 @@ function goToStop(node){
  scrollTo({top:route.offsetTop+(node.end+.015)*stage.clientHeight,behavior:'instant'});
  schedule();
 }
+function base(node){return portrait?node.tall:node.wide}
+// The stars between two stops, following the drawn lines through their common ancestor.
+function trail(a,b){
+ const up=[];for(let n=a;n;n=n.parent)up.push(n);
+ const down=[];let n=b;
+ while(n&&!up.includes(n)){down.unshift(n);n=n.parent}
+ return n?up.slice(0,up.indexOf(n)+1).concat(down):[a,b];
+}
+function depart(from){
+ const to=nodes[from.i+Math.sign(goal-from.i)],path=trail(from,to),legs=[];
+ let total=0;
+ for(let k=1;k<path.length;k++){
+   const [x0,y0]=base(path[k-1]),[x1,y1]=base(path[k]),d=Math.hypot((x1-x0)*width,(y1-y0)*height);
+   legs.push(d);total+=d;
+ }
+ const screen=-route.getBoundingClientRect().top/stage.clientHeight;
+ trip={from,to,path,legs,total,p:0,v0:screen,v1:to.end+.015,seconds:Math.max(.6,Math.min(1.5,.45+total/height*.95))};
+ lastPath=path;
+ if(story.open){opener=to;openStory(to)}
+}
+// Where the trip is at progress e: the two stars of the current line and how far between them.
+function along(e){
+ const {path,legs,total}=trip;
+ if(path.length<2||!total)return [path[0],path[0],0];
+ let d=e*total,k=0;
+ while(k<legs.length-1&&d>legs[k]){d-=legs[k];k++}
+ let f=clamp(d/legs[k]);
+ const a=path[k],c=path[k+1];
+ // Never run ahead of a line that is still being drawn, or stay on one that is retracting.
+ if(c.parent===a)f=Math.min(f,ease(0,.72,c.light));
+ else f=Math.max(f,1-ease(0,.72,a.light));
+ return [a,c,f];
+}
 addEventListener('keydown',e=>{
  if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
  const direction={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key];
  const screen=-route.getBoundingClientRect().top/stage.clientHeight;
  if(direction&&(story.open||screen>=FIRST)){
-   const current=story.open?selected.i:currentStop(screen);
    e.preventDefault();
-   const next=nodes[current+direction];
-   if(!next||e.repeat)return;
-   goToStop(next);
-   if(story.open){
-     opener=next;
-     openStory(next);
+   const here=trip?goal:story.open?selected.i:currentStop(screen);
+   const next=nodes[here+direction];
+   if(!next||here<0)return;
+   if(reduced.matches){
+     goToStop(next);
+     if(story.open){opener=next;openStory(next)}
+     return;
    }
+   // Holding a key queues one stop at a time; separate presses can queue more.
+   if(e.repeat&&trip&&goal!==trip.to.i)return;
+   goal=next.i;
+   if(!trip)depart(nodes[here]);
+   schedule();
    return;
  }
  if(story.open&&['+','=','-','_'].includes(e.key)){
@@ -156,7 +199,7 @@ addEventListener('keydown',e=>{
 });
 story.addEventListener('click',e=>{if(e.target===story)story.close()});
 function positionSky(){
- const [originX,originY]=portrait?selected.tall:selected.wide;
+ const [originX,originY]=look||base(selected);
  const centered=ease(0,1,closeup);
  const targetX=portrait?.24:.30,targetY=portrait?.65:.44;
  const zoom=1+.38*centered+.10*Math.max(0,closeup-1);
@@ -165,11 +208,13 @@ function positionSky(){
    node.x=Math.round(((x-originX)*zoom+originX+(targetX-originX)*centered)*width);
    node.y=Math.round(((y-originY)*zoom+originY+(targetY-originY)*centered)*height);
    if(node===selected.parent&&centered){
-     node.x+=(Math.min(width*.92,Math.max(width*.08,node.x))-node.x)*centered;
-     node.y+=(Math.min(height*.92,Math.max(height*.08,node.y))-node.y)*centered;
+     const hold=centered*(1-wander);
+     node.x+=(Math.min(width*.92,Math.max(width*.08,node.x))-node.x)*hold;
+     node.y+=(Math.min(height*.92,Math.max(height*.08,node.y))-node.y)*hold;
    }
    node.button.style.left=node.x/width*100+'%';node.button.style.top=node.y/height*100+'%';
  }
+ story.style.setProperty('--settled',1-wander);
  if(story.open&&selected.parent){
    story.style.setProperty('--origin-x',selected.parent.x/width*100+'%');
    story.style.setProperty('--origin-y',selected.parent.y/height*100+'%');
@@ -353,61 +398,6 @@ function star(x,y,size,alpha,tint,hollow){
  if(hollow)dot(x,y,1,1,'#0a1826');else{dot(x-1,y-1,3,3,'#fff6d6');dot(x,y,1,1,'#ffffff')}
  ctx.globalAlpha=1;
 }
-// A small hand-drawn sprite keeps its pixel clusters intact at every zoom.
-const starPattern=[
- '..........ss..........',
- '.........shhs.........',
- '.........hllhs........',
- '........shllhs........',
- '........hllllhs.......',
- '.......shllllhs.......',
- '.......hlllllaas......',
- '.ssshhhllllllaaahhsss.',
- 'shlllllllllllaaaaaaahs',
- '.hllllllllllaaaaaaaaas',
- '..hlllllllaaaaaaaaaas.',
- '...hallllaaaaaaaaaas..',
- '....haaaaaaaaaaaaas...',
- '.....haaaaaaaaaaas....',
- '.....haaaaaaaaaaas....',
- '.....haaaaaaaggggs....',
- '....shaaaaaaggggggs...',
- '....shaaaggssgggggs...',
- '....shaagss..ssgggs...',
- '....shgss......ssgs...',
- '.....ss..........ss...'
-];
-function makePocketStar(blink){
- const sprite=document.createElement('canvas');
- sprite.width=22;sprite.height=21;
- const g=sprite.getContext('2d');
- const colors={s:'#74535b',h:'#efc28e',l:'#ffe1a0',a:'#f5c580',g:'#d89473'};
- starPattern.forEach((row,y)=>[...row].forEach((value,x)=>{
-   if(colors[value])dot(x,y,1,1,colors[value],g);
- }));
- dot(7,10,1,blink?1:2,'#674950',g);dot(13,10,1,blink?1:2,'#674950',g);
- dot(6,12,2,1,'#eca38a',g);dot(14,12,2,1,'#eca38a',g);
- dot(10,12,2,1,'#b27b69',g);dot(9,4,1,2,'#fff0c3',g);
- return sprite;
-}
-const pocketStars=[makePocketStar(false),makePocketStar(true)];
-function drawPocketStar(x,y,diameter,alpha){
- const phase=reduced.matches?0:Math.floor(time*6)/6;
- const bob=Math.round(Math.sin(phase*1.35)*Math.min(2,diameter*.025));
- ctx.save();ctx.globalAlpha=alpha;ctx.imageSmoothingEnabled=false;
- const halo=ctx.createRadialGradient(x,y,0,x,y,diameter*.80);
- halo.addColorStop(0,'rgba(249,194,133,.18)');halo.addColorStop(1,'rgba(249,194,133,0)');
- ctx.fillStyle=halo;ctx.fillRect(x-diameter,y-diameter,diameter*2,diameter*2);
- const sprite=pocketStars[phase%5.5>5.20?1:0];
- ctx.drawImage(sprite,Math.round(x-diameter/2),Math.round(y+bob-diameter*.477),Math.round(diameter),Math.round(diameter*21/22));
- for(let k=0;k<3;k++){
-   const angle=k*2.35+.3,glimmer=.5+.5*Math.cos(phase*1.3+k*2);
-   const px=x+Math.cos(angle)*diameter*.58,py=y+bob+Math.sin(angle)*diameter*.48;
-   ctx.globalAlpha=alpha*(.22+.48*glimmer);dot(px,py,1,1,'#ffdea5');
-   if(glimmer>.72){dot(px-1,py,3,1,'#ffdea5');dot(px,py-1,1,3,'#ffdea5')}
- }
- ctx.restore();
-}
 const motes=Array.from({length:760},(_,i)=>({a:hash(i)*tau,r:Math.sqrt(hash(i+113)),v:hash(i+222),z:hash(i+813),k:hash(i+921),fx:hash(i+333),fy:hash(i+444)}));
 
 function render(){
@@ -467,6 +457,7 @@ function render(){
      if(i%37===0&&blast<2){ctx.globalAlpha*=.7;dot(x-1,y,3,1,'#ffdfaa');dot(x,y-1,1,3,'#ffdfaa')}
    }
    ctx.globalAlpha=1;
+   const way=trip?trip.path:lastPath;
    // Lines first, so the stars sit on top of them.
    for(const node of nodes){
      const from=node.parent;if(!from||node.light<=0)continue;
@@ -474,7 +465,11 @@ function render(){
      if(node.kind==='next'){
        const length=Math.hypot(tx-from.x,ty-from.y);
        for(let k=4;k<length;k+=4){ctx.globalAlpha=.55;dot(from.x+(tx-from.x)*k/length,from.y+(ty-from.y)*k/length,1,1,'#ddb180')}
-     }else{ctx.globalAlpha=node===selected?.5-.19*clamp(closeup):.5*(1-.93*clamp(closeup));line(from.x+.5,from.y+.5,tx+.5,ty+.5,'#ddb180')}
+     }else{
+       const onWay=wander&&way.includes(node)&&way.includes(from)?wander:0;
+       ctx.globalAlpha=Math.max(node===selected?.5-.19*clamp(closeup):0,.5*(1-.93*clamp(closeup)*(1-onWay)));
+       line(from.x+.5,from.y+.5,tx+.5,ty+.5,'#ddb180');
+     }
      if(reach<1){ctx.globalAlpha=1;dot(tx-1,ty,3,1,'#ffe9b6');dot(tx,ty-1,1,3,'#ffe9b6')}
    }
    ctx.globalAlpha=1;
@@ -495,18 +490,21 @@ function render(){
      }
      if(alpha<=0)return;
      const chosen=closeup>.01?node===selected:i===active||i===hover;
-     if(node===selected&&closeup>0){
-       const blend=ease(.03,.74,closeup);
-       const diameter=12+Math.min(w,h)*(.28*clamp(closeup)+.085*Math.max(0,closeup-1));
-       if(blend<1)star(x,y,size,alpha*(1-blend),tints[node.kind],false);
-       drawPocketStar(x,y,diameter,blend);
-       return;
+     const held=node===selected?clamp(closeup):0;
+     if(held){
+       // Close up the star stays the one from the sky: it swells a little, flickers and trembles.
+       const deep=Math.max(0,closeup-1);
+       size+=held*(2.5+2.2*deep+.9*Math.sin(time*6.1)*Math.sin(time*2.3));
+       if(!reduced.matches&&!trip){
+         x+=Math.round(held*.8*Math.sin(time*19)*Math.sin(time*5.3));
+         y+=Math.round(held*.8*Math.sin(time*23+1)*Math.sin(time*4.1));
+       }
      }
-     if(node!==selected&&node!==selected.parent)alpha*=1-.90*clamp(closeup);
+     if(node!==selected&&node!==selected.parent)alpha*=1-.90*clamp(closeup)*(1-(way.includes(node)?wander:0));
      if(i&&!chosen&&node.kind!=='next')alpha*=.62;
      if(chosen){
        size+=2+.8*Math.sin(time*1.3)**2;
-       for(let k=0;k<8;k++){const angle=k*tau/8+time*.25;ctx.globalAlpha=alpha*.8;dot(x+Math.cos(angle)*(size+6),y+Math.sin(angle)*(size+6),1,1,'#ffe9b6')}
+       for(let k=0;k<8;k++){const angle=k*tau/8+time*(.25+.5*held);ctx.globalAlpha=alpha*.8;dot(x+Math.cos(angle)*(size+6),y+Math.sin(angle)*(size+6),1,1,'#ffe9b6')}
      }
      if(node.kind==='next')alpha*=.55+.45*Math.sin(time*1.8)**2;
      if(!story.open&&v>=lastArrival){
@@ -516,6 +514,16 @@ function render(){
      }
      star(x,y,size,alpha,tints[node.kind],node.kind==='next');
    });
+   if(trip){
+     // A spark runs along the lines, the way a finger follows a road on a map.
+     const e=ease(0,1,trip.p);
+     for(let j=6;j>=0;j--){
+       const [a,c,f]=along(Math.max(0,e-j*.022)),x=a.x+(c.x-a.x)*f,y=a.y+(c.y-a.y)*f;
+       ctx.globalAlpha=(1-j/7)*Math.sin(Math.PI*clamp(trip.p*.9+.1))**.5;
+       if(j)dot(x,y,1,1,'#ffe9b6');else{dot(x-1,y,3,1,'#fff6d6');dot(x,y-1,1,3,'#fff6d6')}
+     }
+     ctx.globalAlpha=1;
+   }
    const flash=reduced.matches?0:1-ease(.45,1.05,b);
    if(flash>0){ctx.globalAlpha=flash;dot(0,0,w,h,'#fff1d0');ctx.globalAlpha=1}
  }
@@ -534,6 +542,12 @@ function tick(now){
  const still=reduced.matches;
  const step=!still&&last?Math.min(.08,(now-last)/1000):0;
  last=now;
+ if(trip){
+   trip.p=still?1:Math.min(1,trip.p+step/trip.seconds*(1+.9*Math.abs(goal-trip.to.i)));
+   const e=ease(0,1,trip.p);
+   scrollTo({top:route.offsetTop+(trip.v0+(trip.v1-trip.v0)*e)*stage.clientHeight,behavior:'instant'});
+   if(trip.p>=1){const done=trip.to;trip=null;if(goal!==done.i&&nodes[goal])depart(done)}
+ }
  v=-route.getBoundingClientRect().top/stage.clientHeight;
  const strain=ease(1.0,BURST,v);
  time+=step;beat+=step/(1.3-.75*strain);spin+=step*(1+4*strain);
@@ -544,7 +558,15 @@ function tick(now){
  else if(burstStart!==null)b=(now-burstStart)/1000;
  const target=zoomTarget;
  const next=still?target:closeup+(target-closeup)*(1-Math.exp(-7*step));
- if(closeup!==target){closeup=Math.abs(target-next)<.001?target:next;positionSky()}
+ const moved=closeup!==target||trip||wander>0;
+ if(closeup!==target)closeup=Math.abs(target-next)<.001?target:next;
+ wander=still?0:wander+((trip?1:0)-wander)*(1-Math.exp(-8*step));
+ if(wander<.004&&!trip)wander=0;
+ if(trip){
+   const [a,c,f]=along(ease(0,1,trip.p)),[x0,y0]=base(a),[x1,y1]=base(c);
+   look=[x0+(x1-x0)*f,y0+(y1-y0)*f];
+ }else look=base(selected);
+ if(moved)positionSky();
  render();
  quote.style.opacity=1-ease(.12,.34,v);
  hint.style.opacity=1-ease(.03,.15,v);
@@ -575,6 +597,7 @@ function resize(){
    node.button.classList.toggle('flip',x>.74);
  });
  stage.style.setProperty('--gap',Math.round(9*stage.clientHeight/height+8)+'px');
+ if(!trip)look=base(selected);
  positionSky();
  if(changed)landscape();
  // Draw now: this runs after the frame's animation callbacks, and a wiped
