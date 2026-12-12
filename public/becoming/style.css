@@ -63,23 +63,24 @@ nav a:hover{opacity:1;color:#ffe9b6}
 
 @media(prefers-reduced-motion:reduce){.hint span{animation:none}.entry,.sky button{transition:none}}
 
-/* The story and its parent share the same sky through the camera move. */
+
 html{scrollbar-gutter:stable}
-html.reading-teaching{overflow:hidden}
-.reading-teaching .sky button,.reading-teaching .sky .entry,.reading-teaching .name{opacity:0!important;visibility:hidden}
-#teaching-story{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;box-sizing:border-box;margin:0;padding:0;border:0;background:transparent;color:inherit;overflow:hidden}
-#teaching-story::backdrop{background:transparent}
-.school-label{position:absolute;left:var(--school-x);top:var(--school-y);margin-left:20px;transform:translateY(-50%);font:12px Silkscreen,monospace;color:#e3c69d;text-shadow:0 2px 6px #08161f}
-.teaching-copy{position:absolute;left:calc(32% + 40px);top:calc(45% - 12px);width:min(47vw,440px);transform-origin:left 12px}
-#teaching-story[open] .teaching-copy{animation:unfold .75s both}
-.teaching-copy time{color:#efb493;font:12px Silkscreen,monospace}
-.teaching-copy h2{font:400 clamp(30px,3.8vw,56px)/1.02 Georgia,serif;text-wrap:balance;margin:12px 0}
-.teaching-copy p{margin:0;max-width:38ch;color:#e0dfd1;text-shadow:0 2px 6px #07111a}
-.leave-story{position:absolute;right:4%;top:4%;background:#102029df;border:1px solid #6c6d63;color:#f4e4c9;font:12px Silkscreen,monospace;padding:12px;cursor:pointer}
-@keyframes unfold{0%,18%{opacity:0;transform:translateX(-22px) scale(.91)}100%{opacity:1;transform:none}}
+html.reading-star{overflow:hidden}
+.reading-star .sky button,.reading-star .sky .entry,.reading-star .name,.reading-star nav{visibility:hidden!important;opacity:0!important}
+#star-story{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;box-sizing:border-box;margin:0;padding:0;border:0;background:transparent;color:inherit;overflow:hidden}
+#star-story::backdrop{background:transparent}
+.origin-label{position:absolute;left:var(--origin-x);top:var(--origin-y);margin-left:14px;transform:translateY(-50%);font:11px Silkscreen,monospace;color:#ac9a7f;text-shadow:0 1px 5px #08161f;pointer-events:none}
+.story-copy{position:absolute;left:54%;top:12%;width:min(39%,480px);max-height:76dvh;overflow:auto;overscroll-behavior:contain;color:#f4e4c9}
+#star-story[open] .story-copy{animation:unfold .55s both}
+.story-copy time,.zoom-hint{color:#efb493;font:12px Silkscreen,monospace}
+.story-copy h2{font:400 clamp(30px,3.8vw,60px)/1.04 Georgia,serif;text-wrap:balance;margin:12px 0 18px}
+.story-copy h2:focus{outline:none}
+.story-copy p{margin:0 0 12px;color:#dedfcf;line-height:1.55;text-shadow:0 1px 5px #07111a}
+.story-copy a{display:inline-block;color:#ffcb98;text-underline-offset:.25em}
+.zoom-hint{position:absolute;bottom:3%;left:5%;color:#ada99a;pointer-events:none}
+@keyframes unfold{from{opacity:0;transform:translate(-14px,5px)}to{opacity:1;transform:none}}
 @media(max-aspect-ratio:4/5){
- .teaching-copy{left:10%;width:81%;top:auto;bottom:49%;transform-origin:10% bottom}
- .teaching-copy h2{font-size:clamp(29px,8vw,43px)}
+ .story-copy{left:10%;width:82%;top:7%;max-height:45dvh}
+ .story-copy h2{font-size:clamp(28px,8vw,42px)}
 }
-@media(max-height:500px) and (orientation:landscape){.teaching-copy{top:26%;width:54%;max-height:68dvh;overflow:auto}}
-@media(prefers-reduced-motion:reduce){#teaching-story[open] .teaching-copy{animation:none}}
+@media(prefers-reduced-motion:reduce){#star-story[open] .story-copy{animation:none}}
