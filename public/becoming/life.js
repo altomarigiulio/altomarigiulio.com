@@ -23,7 +23,7 @@ const nodes = [...document.querySelectorAll('.sky li')].map((li,i)=>{
  const d = li.dataset, button = document.createElement('button');
  button.type = 'button'; button.textContent = d.short;
  li.prepend(button);
- const node = {li,i,button,kind:d.kind,from:d.from,wide:[+d.x,+d.y],tall:[+d.px,+d.py],x:0,y:0,light:0,
+ const node = {li,i,button,kind:d.kind,from:d.from,wide:[+d.x,+d.y],tall:[+d.px,+d.py],x:0,y:0,light:0,glow:0,
    start:i?FIRST+(i-1)*STEP:BURST+.15,end:i?FIRST+(i-1)*STEP+STEP*.8:FIRST};
  index[d.id] = node;
  button.addEventListener('click',()=>openStory(node));
@@ -48,14 +48,14 @@ const copy=story.querySelector('.story-copy');
 const originLabel=story.querySelector('.origin-label');
 let selected=index.teacher,opener=null,closeup=0,zoomTarget=0;
 // A trip walks the lines of the constellation from one star to the next.
-let trip=null,goal=-1,look=null,wander=0,lastPath=[];
+let trip=null,goal=-1,look=null,wander=0;
 let shimmerStart=-Infinity;
 function kindleSky(){
  if(story.open||v<lastArrival-.01)return;
  const now=performance.now()/1000;
  if(now-shimmerStart>1.3){shimmerStart=now;schedule()}
 }
-addEventListener('wheel',event=>{if(!story.open)trip=null;if(event.deltaY>0&&!event.ctrlKey)kindleSky()},{passive:true});
+addEventListener('wheel',event=>{if(event.deltaY>0&&!event.ctrlKey)kindleSky()},{passive:true});
 let lastSkyTouch=0;
 addEventListener('touchstart',event=>{lastSkyTouch=event.touches[0].clientY},{passive:true});
 addEventListener('touchmove',event=>{
@@ -155,8 +155,9 @@ function depart(from){
    legs.push(d);total+=d;
  }
  const screen=-route.getBoundingClientRect().top/stage.clientHeight;
- trip={from,to,path,legs,total,p:0,v0:screen,v1:to.end+.015,seconds:Math.max(.6,Math.min(1.5,.45+total/height*.95))};
- lastPath=path;
+ // The scroll, which draws or retracts the one new line, waits for the spark to reach that line.
+ const forward=to.i>from.i,edge=total?(forward?legs[legs.length-1]:legs[0])/total:1;
+ trip={from,to,path,legs,total,forward,edge:edge||1,p:0,v0:screen,v1:to.end+.015,seconds:Math.max(.6,Math.min(1.5,.45+total/height*.95))};
  if(story.open){opener=to;openStory(to)}
 }
 // Where the trip is at progress e: the two stars of the current line and how far between them.
@@ -418,7 +419,7 @@ function render(){
  }
  const gate=ease(1.0,1.7,b);
  nodes.forEach(node=>{
-   const focusLight=node===selected||node===selected.parent?clamp(closeup):0;
+   const focusLight=!trip&&(node===selected||node===selected.parent)?clamp(closeup):0;
    node.light=Math.max(focusLight,gate*ease(node.start,node.end,v));
  });
  if(b>=.45){
@@ -457,7 +458,6 @@ function render(){
      if(i%37===0&&blast<2){ctx.globalAlpha*=.7;dot(x-1,y,3,1,'#ffdfaa');dot(x,y-1,1,3,'#ffdfaa')}
    }
    ctx.globalAlpha=1;
-   const way=trip?trip.path:lastPath;
    // Lines first, so the stars sit on top of them.
    for(const node of nodes){
      const from=node.parent;if(!from||node.light<=0)continue;
@@ -466,8 +466,7 @@ function render(){
        const length=Math.hypot(tx-from.x,ty-from.y);
        for(let k=4;k<length;k+=4){ctx.globalAlpha=.55;dot(from.x+(tx-from.x)*k/length,from.y+(ty-from.y)*k/length,1,1,'#ddb180')}
      }else{
-       const onWay=wander&&way.includes(node)&&way.includes(from)?wander:0;
-       ctx.globalAlpha=Math.max(node===selected?.5-.19*clamp(closeup):0,.5*(1-.93*clamp(closeup)*(1-onWay)));
+       ctx.globalAlpha=.5*(1-clamp(closeup)*(.93-.55*Math.min(node.glow,from.glow)));
        line(from.x+.5,from.y+.5,tx+.5,ty+.5,'#ddb180');
      }
      if(reach<1){ctx.globalAlpha=1;dot(tx-1,ty,3,1,'#ffe9b6');dot(tx,ty-1,1,3,'#ffe9b6')}
@@ -489,8 +488,8 @@ function render(){
        }
      }
      if(alpha<=0)return;
-     const chosen=closeup>.01?node===selected:i===active||i===hover;
-     const held=node===selected?clamp(closeup):0;
+     const held=(node.held||0)*clamp(closeup);
+     const chosen=closeup>.01?node.held>.5:i===active||i===hover;
      if(held){
        // Close up the star stays the one from the sky: it swells a little, flickers and trembles.
        const deep=Math.max(0,closeup-1);
@@ -500,7 +499,7 @@ function render(){
          y+=Math.round(held*.8*Math.sin(time*23+1)*Math.sin(time*4.1));
        }
      }
-     if(node!==selected&&node!==selected.parent)alpha*=1-.90*clamp(closeup)*(1-(way.includes(node)?wander:0));
+     alpha*=1-.90*clamp(closeup)*(1-node.glow);
      if(i&&!chosen&&node.kind!=='next')alpha*=.62;
      if(chosen){
        size+=2+.8*Math.sin(time*1.3)**2;
@@ -544,8 +543,8 @@ function tick(now){
  last=now;
  if(trip){
    trip.p=still?1:Math.min(1,trip.p+step/trip.seconds*(1+.9*Math.abs(goal-trip.to.i)));
-   const e=ease(0,1,trip.p);
-   scrollTo({top:route.offsetTop+(trip.v0+(trip.v1-trip.v0)*e)*stage.clientHeight,behavior:'instant'});
+   const e=ease(0,1,trip.p),u=trip.forward?clamp((e-1+trip.edge)/trip.edge):clamp(e/trip.edge);
+   scrollTo({top:route.offsetTop+(trip.v0+(trip.v1-trip.v0)*u)*stage.clientHeight,behavior:'instant'});
    if(trip.p>=1){const done=trip.to;trip=null;if(goal!==done.i&&nodes[goal])depart(done)}
  }
  v=-route.getBoundingClientRect().top/stage.clientHeight;
@@ -562,6 +561,12 @@ function tick(now){
  if(closeup!==target)closeup=Math.abs(target-next)<.001?target:next;
  wander=still?0:wander+((trip?1:0)-wander)*(1-Math.exp(-8*step));
  if(wander<.004&&!trip)wander=0;
+ for(const node of nodes){
+   // How much a star stands out close up: the one being read, where it came from, and the road of a trip.
+   const want=trip?(trip.path.includes(node)?1:0):node===selected||node===selected.parent?1:0;
+   node.glow=still?want:node.glow+(want-node.glow)*(1-Math.exp(-8*step));
+   node.held=node===selected?(trip?ease(.72,1,trip.p):1):trip&&node===trip.from?1-ease(0,.28,trip.p):0;
+ }
  if(trip){
    const [a,c,f]=along(ease(0,1,trip.p)),[x0,y0]=base(a),[x1,y1]=base(c);
    look=[x0+(x1-x0)*f,y0+(y1-y0)*f];
