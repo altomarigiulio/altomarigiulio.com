@@ -158,7 +158,8 @@ function depart(from){
  // The scroll, which draws or retracts the one new line, waits for the spark to reach that line.
  const forward=to.i>from.i,edge=total?(forward?legs[legs.length-1]:legs[0])/total:1;
  trip={from,to,path,legs,total,forward,edge:edge||1,p:0,v0:screen,v1:to.end+.015,seconds:Math.max(.6,Math.min(1.5,.45+total/height*.95))};
- if(story.open){opener=to;openStory(to)}
+ // Arrows always travel close up, star to star, even when the story was closed.
+ opener=to;openStory(to);
 }
 // Where the trip is at progress e: the two stars of the current line and how far between them.
 function along(e){
@@ -183,8 +184,7 @@ addEventListener('keydown',e=>{
    const next=nodes[here+direction];
    if(!next||here<0)return;
    if(reduced.matches){
-     goToStop(next);
-     if(story.open){opener=next;openStory(next)}
+     goToStop(next);opener=next;openStory(next);
      return;
    }
    // Holding a key queues one stop at a time; separate presses can queue more.
